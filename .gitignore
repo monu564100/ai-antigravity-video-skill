@@ -6,8 +6,10 @@ __pycache__/
 .Python
 env/
 venv/
+.venv/
 ENV/
 *.venv
+*.egg-info/
 
 # Node
 node_modules/
@@ -19,8 +21,16 @@ Thumbs.db
 .vscode/
 .idea/
 
-# Large render outputs & temp files
+# Runtime generated outputs, caches & temp files
+renders/
+review/
+_selftest/
+.faceless-shorts/
 *.mp4
 *.mov
 *.wav
 *.part
+*.log
+*.tmp
+*.onnx
+voices-v1.0.bin

@@ -12,7 +12,7 @@ spoken in ONE pass, so the intonation flows naturally; then every cut inside a s
 to the nearest pause, else placed by length). "gap" (on a sentence's last line) = the pause after that sentence.
 Write numbers the way they're SAID. Then run words.py for the word timings.
 """
-import argparse, json, os, re, sys, urllib.request
+import argparse, hashlib, json, os, re, sys, urllib.request
 from pathlib import Path
 import numpy as np
 from scipy.io import wavfile
@@ -20,8 +20,14 @@ from scipy.io import wavfile
 HOME = Path(os.environ.get('FACELESS_HOME', Path.home() / '.faceless-shorts'))
 KDIR = HOME / 'kokoro'
 FILES = {
-    'kokoro-v1.0.onnx': 'https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0/kokoro-v1.0.onnx',
-    'voices-v1.0.bin': 'https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0/voices-v1.0.bin',
+    'kokoro-v1.0.onnx': (
+        'https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0/kokoro-v1.0.onnx',
+        '7d5df8ecf7d4b1878015a32686053fd0eebe2bc377234608764cc0ef3636a6c5',
+    ),
+    'voices-v1.0.bin': (
+        'https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0/voices-v1.0.bin',
+        'bca610b8308e8d99f32e6fe4197e7ec01679264efed0cac9140fe9c29f1fbf7d',
+    ),
 }
 GOOD = {
     'am_michael': 'US male, steady explainer (default)', 'am_puck': 'US male, lively, playful', 'am_fenrir': 'US male, deeper',
@@ -32,13 +38,26 @@ GOOD = {
 SR = 24000
 
 
+def sha256_file(p):
+    h = hashlib.sha256()
+    with open(p, 'rb') as f:
+        for chunk in iter(lambda: f.read(1 << 20), b''):
+            h.update(chunk)
+    return h.hexdigest()
+
+
 def ensure_models():
     KDIR.mkdir(parents=True, exist_ok=True)
-    for name, url in FILES.items():
+    for name, (url, expected) in FILES.items():
         p = KDIR / name
-        if p.exists() and p.stat().st_size > 1_000_000: continue
+        if p.exists() and sha256_file(p) == expected: continue
         print(f'downloading {name} (once)...', flush=True)
-        tmp = p.with_suffix('.part'); urllib.request.urlretrieve(url, tmp); tmp.rename(p)
+        tmp = p.with_suffix('.part'); urllib.request.urlretrieve(url, tmp)
+        got = sha256_file(tmp)
+        if got != expected:
+            tmp.unlink(missing_ok=True)
+            raise RuntimeError(f'SHA-256 mismatch for {name}: expected {expected}, got {got}')
+        tmp.rename(p)
 
 
 def trim(x, thr=0.008):

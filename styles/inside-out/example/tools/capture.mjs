@@ -26,12 +26,18 @@ const [mode, ...rest] = args.filter((a) => !a.startsWith('--'));
 const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.json': 'application/json', '.otf': 'font/otf',
   '.ttf': 'font/ttf', '.woff2': 'font/woff2', '.wav': 'audio/wav', '.mp3': 'audio/mpeg', '.png': 'image/png', '.jpg': 'image/jpeg' };
 function serve(port = 0) {
+  const realRoot = fs.realpathSync(ROOT);
   return new Promise((res) => {
     const srv = http.createServer((req, r) => {
-      const u = decodeURIComponent(req.url.split('?')[0]), f = path.join(ROOT, u === '/' ? 'index.html' : u);
-      if (!f.startsWith(ROOT) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { r.writeHead(404); r.end(); return; }
-      r.writeHead(200, { 'Content-Type': MIME[path.extname(f)] || 'application/octet-stream', 'Cache-Control': 'no-store' });
-      fs.createReadStream(f).pipe(r);
+      let u;
+      try { u = decodeURIComponent(req.url.split('?')[0]); } catch { r.writeHead(400); r.end(); return; }
+      const rel = u === '/' ? 'index.html' : u.replace(/^\/+/, '');
+      const f = path.resolve(ROOT, rel);
+      if ((f !== ROOT && !f.startsWith(ROOT + path.sep)) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { r.writeHead(404); r.end(); return; }
+      const realF = fs.realpathSync(f);
+      if (realF !== realRoot && !realF.startsWith(realRoot + path.sep)) { r.writeHead(403); r.end(); return; }
+      r.writeHead(200, { 'Content-Type': MIME[path.extname(realF)] || 'application/octet-stream', 'Cache-Control': 'no-store' });
+      fs.createReadStream(realF).pipe(r);
     });
     srv.listen(port, '127.0.0.1', () => res(srv));
   });
@@ -70,7 +76,11 @@ async function openPage(port) {
   return { ev, logs, close };
 }
 const jpg = (d) => Buffer.from(d.slice(d.indexOf(',') + 1), 'base64');
-const FRAME = (t, q, label) => `(() => { const d = OP.frame(${t}, ${q}); ${label ? `const cv = document.getElementById('cv'), c = cv.getContext('2d'); c.setTransform(1,0,0,1,0,0); c.fillStyle = '#000'; c.fillRect(0, 0, 250, 86); c.fillStyle = '#fff'; c.font = '700 60px sans-serif'; c.textAlign = 'left'; c.textBaseline = 'alphabetic'; c.fillText('${(+t).toFixed(2)}', 14, 64); return cv.toDataURL('image/jpeg', ${q});` : 'return d;'} })()`;
+const FRAME = (t, q, label) => {
+  const tn = Number(t), qn = Number(q);
+  if (!Number.isFinite(tn) || !Number.isFinite(qn)) throw new Error('Invalid frame parameters');
+  return `(() => { const d = OP.frame(${tn}, ${qn}); ${label ? `const cv = document.getElementById('cv'), c = cv.getContext('2d'); c.setTransform(1,0,0,1,0,0); c.fillStyle = '#000'; c.fillRect(0, 0, 250, 86); c.fillStyle = '#fff'; c.font = '700 60px sans-serif'; c.textAlign = 'left'; c.textBaseline = 'alphabetic'; c.fillText('${tn.toFixed(2)}', 14, 64); return cv.toDataURL('image/jpeg', ${qn});` : 'return d;'} })()`;
+};
 
 const srv = await serve(mode === 'preview' ? 8765 : 0), port = srv.address().port;
 if (mode === 'preview') { console.log(`open http://127.0.0.1:${port}/  (Ctrl+C to stop)`); }
