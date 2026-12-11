@@ -96,7 +96,7 @@ All calls are Code Mode tools: run them inside `execute` as `tools.zapier.*` (do
    - c. **catbox** (permanent, no expiry): same call as (a) without `-F "time=1h"`. Public forever, so only with the user's OK.
    - Skip these (verified broken 2026-11-03, don't waste retries): 0x0.st (uploads disabled), tmpfiles.org (link is a viewer page, not the raw file), gofile.io (raw download needs an account token), file.io (curl API redirects to its web app), bashupload.com, temp.sh (dead).
    - **Always verify** the URL before using it: `curl -sSI <url>` must return 200/206 with a video content-type. Never trust a host's JSON without checking.
-   - Tell the user this puts their video on a public temp host that expires by itself.
+   - **Privacy warning (confirm before staging):** Tell the user this uploads their video to a **public** temporary host (anyone with the link can download it until expiry; never use this for private or sensitive footage). Default to the shortest expiry (`1h`), get explicit confirmation before uploading to any temp host, and never use permanent `catbox` unless the user explicitly asks for it.
 3. **Confirm first.** This writes to the user's real channel, so confirm before executing: title, visibility (private / unlisted / public) and category.
    Resolve `category_id` with `inspect_zapier_actions({ tool_name: "youtube_upload_video", enum_property: "category_id" })` if needed.
    Comedy = 23 (default suggestion for Tall Tale and Deep Dive), Education = 27, Pets & Animals = 15.
