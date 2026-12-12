@@ -7,6 +7,9 @@ SKILL="$(cd "$(dirname "$0")/.." && pwd)"
 if [ "${1:-}" = "--list" ]; then for d in "$SKILL"/styles/*/; do echo "$(basename "$d")"; done; exit 0; fi
 USAGE="usage: new_video.sh <style> <short-name> [--dir <parent>]   (styles: $(ls "$SKILL/styles" | tr '\n' ' '))"
 STYLE="${1:?$USAGE}"; NAME="${2:?$USAGE}"; shift 2
+case "$NAME" in
+  ""|"."|".."|*/*|*\\*) echo "invalid short name '$NAME': use letters, numbers, dots, underscores, or hyphens" >&2; exit 2 ;;
+esac
 PARENT="$HOME/faceless-shorts"
 while [ $# -gt 0 ]; do case "$1" in --dir) PARENT="${2:?}"; shift 2 ;; *) echo "unknown option $1" >&2; exit 2 ;; esac; done
 SRC="$SKILL/styles/$STYLE/example"

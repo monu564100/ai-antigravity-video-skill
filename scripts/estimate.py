@@ -25,12 +25,12 @@ for i, ln in enumerate(S['lines']):
     base = len(toks) / (a.wps * speed)                                   # seconds of pure speech for this line
     unit = base / sum(l + 2.5 for l in letters)
     start = t
-    for w, l in zip(toks, letters):
+    for k, (w, l) in enumerate(zip(toks, letters)):
         d = (l + 2.5) * unit
         words.append({'w': w, 'line': i, 's': round(t, 3), 'e': round(t + d * 0.92, 3)})
         t += d
         if w.endswith(','): t += 0.16
-        elif re.search(r'[.?!]$', w) and w is not toks[-1]: t += 0.32
+        elif re.search(r'[.?!]$', w) and k < len(toks) - 1: t += 0.32
     lines.append({'i': i, 'text': ln['text'], 'start': round(start, 3), 'end': round(t, 3)})
     t += float(ln.get('gap', S.get('gap', 0.32)))
 dur = lines[-1]['end'] + float(S.get('outro', 0.9))
