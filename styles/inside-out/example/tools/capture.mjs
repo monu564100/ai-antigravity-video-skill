@@ -115,7 +115,7 @@ else {
         if (!ff.stdin.write(b)) await new Promise((r) => ff.stdin.once('drain', r));
         if (i % 150 === 0) process.stdout.write(`\r${i}/${n} frames`);
       }
-      ff.stdin.end(); await new Promise((r) => ff.on('close', r));
+      ff.stdin.end(); await new Promise((resolve, reject) => { ff.on('error', reject); ff.on('close', (code) => code === 0 ? resolve() : reject(new Error(`ffmpeg exited with status ${code}`))); });
       console.log(`\r${out} (${n} frames, ${hasMix ? 'with data/mix.wav' : 'SILENT: no data/mix.wav'}, ${((Date.now() - t0) / 1000).toFixed(0)} s)`);
     } else console.log('modes: check · cues · sheet · frames · video · preview');
   } finally { P.close(); srv.close(); }
